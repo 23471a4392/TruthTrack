@@ -67,6 +67,11 @@ const VERDICT_MAP: Record<string, VerdictStyle> = {
   },
 };
 
+export function getVerdictDescription(verdict?: string | null): string {
+  const key = (verdict || "UNVERIFIED").toUpperCase();
+  return (VERDICT_MAP[key] || VERDICT_MAP.UNVERIFIED).tooltip;
+}
+
 export function VerdictBadge({ verdict, size = "sm" }: { verdict?: string | null; size?: "sm" | "md" }) {
   const key = (verdict || "UNVERIFIED").toUpperCase();
   const style = VERDICT_MAP[key] || VERDICT_MAP.UNVERIFIED;
@@ -76,9 +81,11 @@ export function VerdictBadge({ verdict, size = "sm" }: { verdict?: string | null
   return (
     <span
       title={style.tooltip}
-      className={`inline-flex items-center gap-1.5 rounded border font-semibold tracking-wide uppercase ${pad} ${style.bg} ${style.text} ${style.border}`}
+      aria-label={`Verdict ${key}: ${style.tooltip}`}
+      tabIndex={0}
+      className={`inline-flex items-center gap-1.5 rounded border font-semibold tracking-wide uppercase focus:outline-none focus:ring-2 focus:ring-[var(--tt-primary)] ${pad} ${style.bg} ${style.text} ${style.border}`}
     >
-      <Icon className={size === "md" ? "w-3.5 h-3.5" : "w-3 h-3"} />
+      <Icon aria-hidden="true" className={size === "md" ? "w-3.5 h-3.5" : "w-3 h-3"} />
       {key}
     </span>
   );
