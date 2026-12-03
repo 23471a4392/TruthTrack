@@ -127,6 +127,10 @@ class ClaimUpdateRequest(BaseModel):
     importance: Optional[Literal["high", "medium", "low"]] = None
 
 
+class ClaimPriorityUpdateRequest(BaseModel):
+    importance: Literal["high", "medium", "low"]
+
+
 class ClaimEntityOut(BaseModel):
     id: str
     entity_text: str

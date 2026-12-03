@@ -24,6 +24,7 @@ from app.schemas.schemas import (
     CLAIM_CATEGORIES,
     ClaimCreateRequest,
     ClaimOut,
+    ClaimPriorityUpdateRequest,
     ClaimUpdateRequest,
     EvidenceSourceOut,
     FollowupAnswerOut,
@@ -263,6 +264,30 @@ def update_article_claim(
 
     claim.is_user_edited = True
     sync_history_snapshot(db, article)
+    db.commit()
+    db.refresh(claim)
+    return serialize_claim(claim)
+
+
+@router.patch("/articles/{article_id}/claims/{claim_id}/priority", response_model=ClaimOut)
+def update_claim_priority(
+    article_id: str,
+    claim_id: str,
+    payload: ClaimPriorityUpdateRequest,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    article = get_authorized_article(db, article_id, current_user, require_owner=False)
+    if article.user_id and (not current_user or article.user_id != current_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied.")
+
+    claim = db.query(Claim).filter(Claim.id == claim_id, Claim.article_id == article.id).first()
+    if not claim:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Claim not found.")
+
+    claim.importance = payload.importance
+    claim.importance_score = 0.85 if payload.importance == "high" else (0.65 if payload.importance == "medium" else 0.4)
+    claim.is_user_edited = True
     db.commit()
     db.refresh(claim)
     return serialize_claim(claim)
