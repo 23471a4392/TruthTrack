@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpDown, Download, Search, Trash2 } from "lucide-react";
@@ -6,6 +6,7 @@ import { apiRequest, downloadReportFile } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState, ErrorBanner, SkeletonRows } from "../components/StateBlocks";
 import { VerdictBadge } from "../components/VerdictBadge";
+import { useSearchShortcut } from "../hooks/useSearchShortcut";
 import { useToast } from "../hooks/useToast";
 import { CLAIM_CATEGORIES, VERDICT_OPTIONS, type HistoryItem } from "../types";
 
@@ -19,6 +20,8 @@ interface HistoryResponse {
 export function HistoryPage() {
   const { notify } = useToast();
   const qc = useQueryClient();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
 
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("All");
@@ -105,10 +108,11 @@ export function HistoryPage() {
         <div className="lg:col-span-2 relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--tt-muted)]" />
           <input
+            ref={searchInputRef}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by article title..."
+            placeholder="Search by article title (press / to focus)..."
             aria-label="Search history by title"
             className="tt-input w-full pl-9 pr-3 py-2 text-xs"
           />

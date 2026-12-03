@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Compass, Flame, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { EmptyState, ErrorBanner, SkeletonRows } from "../components/StateBlocks";
 import { VerdictBadge } from "../components/VerdictBadge";
+import { useSearchShortcut } from "../hooks/useSearchShortcut";
 import { CLAIM_CATEGORIES, VERDICT_OPTIONS, type ExplorerResponse } from "../types";
 
 export function ExplorerPage() {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("All");
   const [verdict, setVerdict] = useState("All");
@@ -44,10 +47,11 @@ export function ExplorerPage() {
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--tt-muted)]" />
           <input
+            ref={searchInputRef}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search articles or claims by keyword..."
+            placeholder="Search articles or claims (press / to focus)..."
             aria-label="Search news explorer"
             className="tt-input w-full pl-9 pr-3 py-2 text-sm"
           />
