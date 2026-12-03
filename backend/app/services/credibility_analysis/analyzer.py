@@ -62,6 +62,18 @@ class CredibilityAssessment:
     assessment_summary: str
 
 
+def classify_domain_tier(domain: Optional[str]) -> str:
+    """Classify publisher domain provenance (distinct from factual claim verification)."""
+    clean = (domain or "").lower().strip().lstrip("www.")
+    if not clean or clean in {"direct-text", "uploaded-pdf", "uploaded-txt", "standalone-claim"}:
+        return "user_submitted"
+    if clean.endswith((".gov", ".edu", ".int")) or clean in {"un.org", "who.int", "ipcc.ch", "worldbank.org", "imf.org", "oecd.org"}:
+        return "primary_institution"
+    if clean in KNOWN_TRANSPARENT_DOMAINS:
+        return "established_publisher"
+    return "general_web"
+
+
 def analyze_article_credibility(
     title: str,
     cleaned_text: str,
