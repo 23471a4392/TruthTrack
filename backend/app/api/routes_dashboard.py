@@ -21,6 +21,7 @@ from app.models.models import (
 )
 from app.schemas.schemas import (
     BulkDeleteRequest,
+    CLAIM_CATEGORIES,
     DashboardStatsOut,
     HistoryItemOut,
     PlatformStatsOut,
@@ -306,4 +307,27 @@ def get_news_explorer(
         "disputed_claims": disputed_claims,
         "recently_verified_claims": verified_claims,
         "trending_topics": trending_topics,
+    }
+
+
+@router.get("/explorer/categories")
+def get_explorer_category_counts(db: Session = Depends(get_db)):
+    public_articles = db.query(Article).filter(Article.is_public_sample.is_(True)).all()
+    public_claims = (
+        db.query(Claim)
+        .join(Article, Claim.article_id == Article.id)
+        .filter(Article.is_public_sample.is_(True))
+        .all()
+    )
+    art_counts = Counter(a.primary_category for a in public_articles)
+    clm_counts = Counter(c.category for c in public_claims)
+    return {
+        "categories": [
+            {
+                "category": cat,
+                "articles_count": art_counts.get(cat, 0),
+                "claims_count": clm_counts.get(cat, 0),
+            }
+            for cat in CLAIM_CATEGORIES
+        ]
     }
