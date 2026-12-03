@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import io
 from datetime import datetime, timezone
 from typing import Any, Dict
@@ -238,3 +239,45 @@ def build_pdf_report(report_data: Dict[str, Any]) -> bytes:
 
     doc.build(story)
     return buffer.getvalue()
+
+
+def build_csv_report(report_data: Dict[str, Any]) -> str:
+    """Serialize extracted claims, verdicts, and source URLs into an audit-ready CSV string."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "Claim Code",
+            "Category",
+            "Importance",
+            "Simplified Claim",
+            "Verdict",
+            "Confidence Level",
+            "Confidence Score",
+            "Supporting Sources",
+            "Contradicting Sources",
+            "Explanation",
+            "Missing Context",
+            "Limitations",
+        ]
+    )
+    for claim in report_data.get("claims", []):
+        sup = "; ".join(f"{e['publisher']} ({e['url']})" for e in claim.get("supporting_evidence", []))
+        con = "; ".join(f"{e['publisher']} ({e['url']})" for e in claim.get("contradicting_evidence", []))
+        writer.writerow(
+            [
+                claim.get("claim_code", ""),
+                claim.get("category", ""),
+                claim.get("importance", ""),
+                claim.get("simplified_claim", ""),
+                claim.get("verdict", ""),
+                claim.get("confidence_level", ""),
+                claim.get("confidence_score", ""),
+                sup,
+                con,
+                claim.get("explanation", ""),
+                claim.get("missing_context", ""),
+                claim.get("limitations", ""),
+            ]
+        )
+    return output.getvalue()

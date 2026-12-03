@@ -160,6 +160,16 @@ export function ReportDetailPage() {
     }
   };
 
+  const handleDownloadCsv = async () => {
+    if (!article) return;
+    try {
+      await downloadReportFile(`/articles/${article.id}/report/csv`, `truthtrack-report.csv`);
+      notify("success", "CSV claims matrix downloaded.");
+    } catch (err) {
+      notify("error", err instanceof Error ? err.message : "CSV export failed.");
+    }
+  };
+
   if (isLoading) return <SkeletonRows count={4} />;
   if (error) return <ErrorBanner message={(error as Error).message} onRetry={() => void refetch()} />;
   if (!article) return <EmptyState title="Report Not Found" description="The requested verification report does not exist." />;
@@ -223,6 +233,9 @@ export function ReportDetailPage() {
             </button>
             <button type="button" onClick={() => void handleDownloadJson()} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
               <FileJson className="w-3.5 h-3.5" /> JSON
+            </button>
+            <button type="button" onClick={() => void handleDownloadCsv()} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" /> CSV
             </button>
             <button type="button" onClick={() => window.print()} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
               <Printer className="w-3.5 h-3.5" /> Print

@@ -47,7 +47,7 @@ from app.services.pipeline import (
     sync_history_snapshot,
     verify_and_persist_claim,
 )
-from app.services.report_generation.reporter import build_json_report, build_pdf_report
+from app.services.report_generation.reporter import build_csv_report, build_json_report, build_pdf_report
 
 router = APIRouter(tags=["Articles, Claims & Reports"])
 
@@ -410,6 +410,20 @@ def followup_claim_question(
     )
 
 
+def _save_report_record(db: Session, article: Article, current_user: Optional[User], fmt: str, payload: dict) -> str:
+    db.add(
+        SavedReport(
+            user_id=current_user.id if current_user else None,
+            article_id=article.id,
+            report_format=fmt,
+            title=article.title,
+            payload=payload,
+        )
+    )
+    db.commit()
+    return re.sub(r"[^a-zA-Z0-9_-]+", "-", article.title.lower())[:50].strip("-") or "report"
+
+
 @router.get("/articles/{article_id}/report/json")
 def download_report_json(
     article_id: str,
@@ -418,19 +432,7 @@ def download_report_json(
 ):
     article = get_authorized_article(db, article_id, current_user, require_owner=False)
     report_data = build_json_report(article)
-
-    db.add(
-        SavedReport(
-            user_id=current_user.id if current_user else None,
-            article_id=article.id,
-            report_format="json",
-            title=article.title,
-            payload=report_data,
-        )
-    )
-    db.commit()
-
-    safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", article.title.lower())[:50].strip("-") or "report"
+    safe_slug = _save_report_record(db, article, current_user, "json", report_data)
     return JSONResponse(
         content=report_data,
         headers={"Content-Disposition": f'attachment; filename="truthtrack-{safe_slug}.json"'},
@@ -446,21 +448,26 @@ def download_report_pdf(
     article = get_authorized_article(db, article_id, current_user, require_owner=False)
     report_data = build_json_report(article)
     pdf_bytes = build_pdf_report(report_data)
-
-    db.add(
-        SavedReport(
-            user_id=current_user.id if current_user else None,
-            article_id=article.id,
-            report_format="pdf",
-            title=article.title,
-            payload={"generated_at": report_data["generated_at"]},
-        )
-    )
-    db.commit()
-
-    safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", article.title.lower())[:50].strip("-") or "report"
+    safe_slug = _save_report_record(db, article, current_user, "pdf", {"generated_at": report_data["generated_at"]})
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="truthtrack-{safe_slug}.pdf"'},
+    )
+
+
+@router.get("/articles/{article_id}/report/csv")
+def download_report_csv(
+    article_id: str,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    article = get_authorized_article(db, article_id, current_user, require_owner=False)
+    report_data = build_json_report(article)
+    csv_text = build_csv_report(report_data)
+    safe_slug = _save_report_record(db, article, current_user, "csv", {"generated_at": report_data["generated_at"]})
+    return Response(
+        content=csv_text.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="truthtrack-{safe_slug}.csv"'},
     )
