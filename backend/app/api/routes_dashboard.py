@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import csv
+import io
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
 
@@ -200,6 +203,57 @@ def list_history(
             for h in items
         ],
     }
+
+
+@router.get("/history/export/csv")
+def export_history_csv(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(AnalysisHistory)
+        .filter(AnalysisHistory.user_id == current_user.id)
+        .order_by(desc(AnalysisHistory.created_at))
+        .all()
+    )
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "History ID",
+            "Article ID",
+            "Title",
+            "Category",
+            "Overall Verdict",
+            "Claims Count",
+            "Verified True",
+            "False or Misleading",
+            "Unverified",
+            "Credibility Score",
+            "Created At",
+        ]
+    )
+    for r in rows:
+        writer.writerow(
+            [
+                r.id,
+                r.article_id,
+                r.title_snapshot,
+                r.category_snapshot,
+                r.overall_verdict,
+                r.claims_count,
+                r.verified_true_count,
+                r.false_or_misleading_count,
+                r.unverified_count,
+                r.credibility_score,
+                r.created_at.isoformat(),
+            ]
+        )
+    return Response(
+        content=buf.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="truthtrack-history.csv"'},
+    )
 
 
 @router.delete("/history/{history_id}")
