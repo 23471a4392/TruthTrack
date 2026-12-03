@@ -163,27 +163,30 @@ class SlidingWindowRateLimiter:
     def __init__(self) -> None:
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
 
-    def check(self, key: str, limit: int, window_seconds: int = 60) -> None:
+    def check(self, key: str, limit: int, window_seconds: int = 60) -> int:
         now = time.monotonic()
         bucket = self._hits[key]
         cutoff = now - window_seconds
         while bucket and bucket[0] < cutoff:
             bucket.popleft()
         if len(bucket) >= limit:
+            retry_after = max(1, int(window_seconds - (now - bucket[0])))
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Rate limit exceeded. Please wait a moment and try again.",
+                headers={"Retry-After": str(retry_after)},
             )
         bucket.append(now)
+        return max(0, limit - len(bucket))
 
 
 rate_limiter = SlidingWindowRateLimiter()
 
 
-def enforce_rate_limit(request: Request, scope: str = "api", limit: Optional[int] = None) -> None:
+def enforce_rate_limit(request: Request, scope: str = "api", limit: Optional[int] = None) -> int:
     settings = get_settings()
-    if settings.APP_ENV == "test":
-        return
-    client_ip = request.client.host if request.client else "unknown"
     max_hits = limit or settings.RATE_LIMIT_PER_MINUTE
-    rate_limiter.check(f"{scope}:{client_ip}", max_hits, 60)
+    if settings.APP_ENV == "test":
+        return max_hits
+    client_ip = request.client.host if request.client else "unknown"
+    return rate_limiter.check(f"{scope}:{client_ip}", max_hits, 60)

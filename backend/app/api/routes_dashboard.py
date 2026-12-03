@@ -307,3 +307,35 @@ def get_news_explorer(
         "recently_verified_claims": verified_claims,
         "trending_topics": trending_topics,
     }
+
+
+@router.get("/audit-logs")
+def list_user_audit_logs(
+    action: Optional[str] = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(AuditLog).filter(AuditLog.user_id == current_user.id)
+    if action and action.strip():
+        query = query.filter(AuditLog.action == action.strip())
+
+    total = query.count()
+    items = query.order_by(desc(AuditLog.created_at)).offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "items": [
+            {
+                "id": log.id,
+                "action": log.action,
+                "resource_type": log.resource_type,
+                "resource_id": log.resource_id,
+                "details": log.details or {},
+                "created_at": log.created_at.isoformat(),
+            }
+            for log in items
+        ],
+    }
