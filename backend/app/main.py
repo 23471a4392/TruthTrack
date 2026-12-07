@@ -16,6 +16,8 @@ from app.api.routes_reports_ext import router as reports_ext_router
 from app.api.routes_corpus import router as corpus_router
 from app.api.routes_system import router as system_router
 from app.core.config import get_settings
+from app.core.middleware import RequestContextSecurityMiddleware
+from app.core.middleware import RequestContextSecurityMiddleware
 from app.database.init_db import init_database
 
 logging.basicConfig(
@@ -48,6 +50,8 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    app.add_middleware(RequestContextSecurityMiddleware)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
