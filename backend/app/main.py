@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.api.routes_articles import router as articles_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_dashboard import router as dashboard_router
+from app.api.routes_system import router as system_router
 from app.core.config import get_settings
 from app.database.init_db import init_database
 
@@ -40,7 +41,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(articles_router, prefix="/api/v1")
     app.include_router(dashboard_router, prefix="/api/v1")
+    app.include_router(system_router, prefix="/api/v1")
     return app
 
 
