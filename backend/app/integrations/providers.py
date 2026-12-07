@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 from app.core.config import get_settings
+from app.integrations.corpus_extensions import ADDITIONAL_EVIDENCE_CORPUS
 from app.services.nlp_similarity import tfidf_cosine_similarities
 
 
@@ -248,6 +249,9 @@ LOCAL_EVIDENCE_CORPUS: List[Dict[str, Any]] = [
 ]
 
 
+LOCAL_EVIDENCE_CORPUS.extend([{**d, "fact_pattern": d["id"]} for d in ADDITIONAL_EVIDENCE_CORPUS])
+
+
 def _negation_count(text: str) -> int:
     return len(re.findall(r"\b(?:no|not|never|none|neither|false|fake|hoax|myth|doesn't|does not|didn't|did not|cannot|can't|impossible|refutes|debunked)\b", text.lower()))
 
@@ -459,7 +463,7 @@ class EvidenceRetriever:
                 if any(w in claim_lower for w in ("declined", "shrunk", "stopped")):
                     return "contradicting", "IEA data shows global renewable capacity additions jumped nearly 50% in 2023."
                 return "supporting", "IEA data confirms rapid global expansion of solar and renewable capacity."
-        if pattern in ("imf_economy_growth", "global_poverty", "global_literacy", "ai_industry_growth"):
+        if pattern in ("imf_economy_growth", "global_poverty", "global_literacy", "ai_industry_growth", "ipcc-sea-level-2023", "iea-ev-outlook-2024", "who-tobacco-2024", "imf-debt-monitor-2024", "unesco-out-of-school-2024", "nasa-exoplanets-2024"):
             if claim_negations > 0:
                 return "neutral", "Contains negation; compare specific statistics in the institutional excerpt."
             return "supporting", f"Consistent with figures published by {doc['publisher']}."
