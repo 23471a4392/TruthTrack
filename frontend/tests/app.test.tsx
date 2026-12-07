@@ -257,7 +257,7 @@ describe("TruthTrack Frontend Application", () => {
 
   it("renders Landing Page with branding, input modes, and live DB stats", async () => {
     renderApp("/");
-    expect(screen.getByText(/Don't Just Read the News\. Verify It\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Don't Just Read the News\. Verify It\./i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Article URL/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Paste Text/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Upload Document/i })).toBeInTheDocument();
@@ -272,16 +272,16 @@ describe("TruthTrack Frontend Application", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/at least 40 characters/i);
   });
 
-  it("renders Login page and populates demo analyst credentials", () => {
+  it("renders Login page and populates demo analyst credentials", async () => {
     renderApp("/login");
-    expect(screen.getByText(/Sign In to Editorial Desk/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Sign In to Editorial Desk/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Fill Demo Analyst Credentials/i }));
     expect(screen.getByLabelText(/Email or Username/i)).toHaveValue("demo@truthtrack.local");
   });
 
-  it("validates Registration password strength", () => {
+  it("validates Registration password strength", async () => {
     renderApp("/register");
-    fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: "qa@test.org" } });
+    fireEvent.change(await screen.findByLabelText(/Email Address/i), { target: { value: "qa@test.org" } });
     fireEvent.change(screen.getByLabelText(/Username/i), { target: { value: "qa_tester" } });
     fireEvent.change(screen.getByLabelText(/^Password/i), { target: { value: "weak" } });
     fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: "weak" } });
@@ -291,7 +291,7 @@ describe("TruthTrack Frontend Application", () => {
 
   it("verifies an individual claim and displays supporting evidence", async () => {
     renderApp("/claim-checker");
-    const textarea = screen.getByLabelText(/Statement to Verify/i);
+    const textarea = await screen.findByLabelText(/Statement to Verify/i);
     fireEvent.change(textarea, { target: { value: "India has the world's largest population." } });
     fireEvent.click(screen.getByRole("button", { name: /Verify Claim/i }));
 
