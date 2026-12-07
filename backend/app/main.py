@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.api.routes_articles import router as articles_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_dashboard import router as dashboard_router
+from app.api.routes_article_ext import router as article_ext_router
 from app.api.routes_reports_ext import router as reports_ext_router
 from app.api.routes_corpus import router as corpus_router
 from app.api.routes_system import router as system_router
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(articles_router, prefix="/api/v1")
     app.include_router(dashboard_router, prefix="/api/v1")
+    app.include_router(article_ext_router, prefix="/api/v1")
     app.include_router(reports_ext_router, prefix="/api/v1")
     app.include_router(corpus_router, prefix="/api/v1")
     app.include_router(system_router, prefix="/api/v1")
