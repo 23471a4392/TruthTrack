@@ -10,6 +10,8 @@ import {
   Download,
   ExternalLink,
   FileJson,
+  FileSpreadsheet,
+  FileText,
   MessageSquare,
   Pencil,
   Plus,
@@ -140,23 +142,17 @@ export function ReportDetailPage() {
     onError: (err: Error) => notify("error", err.message),
   });
 
-  const handleDownloadPdf = async () => {
+  const handleDownloadFormat = async (
+    format: "pdf" | "json" | "csv" | "markdown",
+    extension: string,
+    label: string
+  ) => {
     if (!article) return;
     try {
-      await downloadReportFile(`/articles/${article.id}/report/pdf`, `truthtrack-report.pdf`);
-      notify("success", "PDF report downloaded.");
+      await downloadReportFile(`/articles/${article.id}/report/${format}`, `truthtrack-report.${extension}`);
+      notify("success", `${label} report downloaded.`);
     } catch (err) {
-      notify("error", err instanceof Error ? err.message : "PDF export failed.");
-    }
-  };
-
-  const handleDownloadJson = async () => {
-    if (!article) return;
-    try {
-      await downloadReportFile(`/articles/${article.id}/report/json`, `truthtrack-report.json`);
-      notify("success", "JSON report downloaded.");
-    } catch (err) {
-      notify("error", err instanceof Error ? err.message : "JSON export failed.");
+      notify("error", err instanceof Error ? err.message : `${label} export failed.`);
     }
   };
 
@@ -218,11 +214,17 @@ export function ReportDetailPage() {
               <RefreshCw className={`w-3.5 h-3.5 ${verifyAllMut.isPending ? "animate-spin" : ""}`} />
               {verifyAllMut.isPending ? "Verifying..." : "Verify All Claims"}
             </button>
-            <button type="button" onClick={() => void handleDownloadPdf()} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+            <button type="button" onClick={() => void handleDownloadFormat("pdf", "pdf", "PDF")} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
               <Download className="w-3.5 h-3.5" /> PDF
             </button>
-            <button type="button" onClick={() => void handleDownloadJson()} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+            <button type="button" onClick={() => void handleDownloadFormat("json", "json", "JSON")} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
               <FileJson className="w-3.5 h-3.5" /> JSON
+            </button>
+            <button type="button" onClick={() => void handleDownloadFormat("csv", "csv", "CSV")} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+              <FileSpreadsheet className="w-3.5 h-3.5" /> CSV
+            </button>
+            <button type="button" onClick={() => void handleDownloadFormat("markdown", "md", "Markdown")} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5" /> Markdown
             </button>
             <button type="button" onClick={() => window.print()} className="tt-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
               <Printer className="w-3.5 h-3.5" /> Print
