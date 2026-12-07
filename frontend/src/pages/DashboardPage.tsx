@@ -17,6 +17,7 @@ import {
 import { AlertTriangle, CheckCircle2, FileSearch, FileText, HelpCircle, Plus, XCircle } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { EmptyState, ErrorBanner, SkeletonRows } from "../components/StateBlocks";
+import { StatCard } from "../components/StatCard";
 import { VerdictBadge } from "../components/VerdictBadge";
 import type { DashboardStats } from "../types";
 
@@ -41,13 +42,18 @@ export function DashboardPage() {
   if (error) return <ErrorBanner message={(error as Error).message} onRetry={() => void refetch()} />;
   if (!data) return null;
 
-  const kpis = [
-    { label: "Articles Analyzed", value: data.total_articles, icon: FileText, color: "text-[var(--tt-text)]" },
-    { label: "Claims Extracted", value: data.total_claims, icon: FileSearch, color: "text-[var(--tt-secondary)]" },
-    { label: "Verified Claims", value: data.verified_claims, icon: CheckCircle2, color: "text-[var(--tt-primary)]" },
-    { label: "False Claims", value: data.false_claims, icon: XCircle, color: "text-[var(--tt-danger)]" },
-    { label: "Misleading / Partial", value: data.misleading_claims, icon: AlertTriangle, color: "text-[var(--tt-accent)]" },
-    { label: "Unverified", value: data.unverified_claims, icon: HelpCircle, color: "text-[var(--tt-muted)]" },
+  const kpis: Array<{
+    label: string;
+    value: number;
+    icon: typeof FileText;
+    tone: "default" | "primary" | "secondary" | "accent" | "danger";
+  }> = [
+    { label: "Articles Analyzed", value: data.total_articles, icon: FileText, tone: "default" },
+    { label: "Claims Extracted", value: data.total_claims, icon: FileSearch, tone: "secondary" },
+    { label: "Verified Claims", value: data.verified_claims, icon: CheckCircle2, tone: "primary" },
+    { label: "False Claims", value: data.false_claims, icon: XCircle, tone: "danger" },
+    { label: "Misleading / Partial", value: data.misleading_claims, icon: AlertTriangle, tone: "accent" },
+    { label: "Unverified", value: data.unverified_claims, icon: HelpCircle, tone: "default" },
   ];
 
   return (
@@ -69,18 +75,9 @@ export function DashboardPage() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {kpis.map((k) => {
-          const Icon = k.icon;
-          return (
-            <div key={k.label} className="tt-card p-3.5 space-y-1">
-              <div className="flex items-center justify-between text-xs text-[var(--tt-muted)]">
-                <span className="truncate">{k.label}</span>
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${k.color}`} />
-              </div>
-              <p className={`font-editorial text-2xl font-bold ${k.color}`}>{k.value}</p>
-            </div>
-          );
-        })}
+        {kpis.map((k) => (
+          <StatCard key={k.label} label={k.label} value={k.value} icon={k.icon} tone={k.tone} />
+        ))}
       </div>
 
       {/* Charts */}
