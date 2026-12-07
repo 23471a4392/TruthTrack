@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import bearer_scheme, get_current_user, serialize_user
 from app.core.token_blacklist import token_blacklist
+from app.core.username_policy import validate_username_policy
 from app.core.security import (
     create_access_token,
     decode_access_token,
@@ -41,7 +42,10 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=pw_err)
 
     email_norm = payload.email.strip().lower()
-    username_norm = payload.username.strip().lower()
+    try:
+        username_norm = validate_username_policy(payload.username)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
     existing = (
         db.query(User)
