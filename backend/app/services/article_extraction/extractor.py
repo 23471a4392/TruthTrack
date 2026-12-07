@@ -11,6 +11,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app.core.security import SSRFError, sanitize_text, validate_safe_url
+from app.services.article_extraction.language_profiles import detect_extended_language
 
 MAX_HTML_BYTES = 3 * 1024 * 1024
 MAX_REDIRECTS = 5
@@ -56,6 +57,10 @@ class ExtractedArticle:
 
 
 def detect_language(text: str) -> str:
+    return detect_extended_language(text)
+
+
+def _legacy_detect_language(text: str) -> str:
     if not text:
         return "en"
     if re.search(r"[\u0900-\u097F]", text):
