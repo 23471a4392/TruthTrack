@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, serialize_user
+from app.api.deps import bearer_scheme, get_current_user, serialize_user
+from app.core.token_blacklist import token_blacklist
 from app.core.security import (
     create_access_token,
+    decode_access_token,
     enforce_rate_limit,
     hash_password,
     sanitize_text,
@@ -123,7 +125,10 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
 
 
 @router.post("/logout")
-def logout(request: Request, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def logout(request: Request, credentials=Depends(bearer_scheme), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if credentials and credentials.credentials:
+        payload = decode_access_token(credentials.credentials)
+        token_blacklist.revoke(str(payload.get("jti", "")), float(payload.get("exp", 0)))
     db.add(
         AuditLog(
             user_id=current_user.id,

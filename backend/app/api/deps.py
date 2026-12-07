@@ -7,6 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
+from app.core.token_blacklist import token_blacklist
 from app.database.session import get_db
 from app.models.models import Article, Claim, User
 from app.schemas.schemas import (
@@ -37,6 +38,8 @@ def get_current_user(
             detail="Authentication required.",
         )
     payload = decode_access_token(credentials.credentials)
+    if token_blacklist.is_revoked(str(payload.get("jti", ""))):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session token has been revoked. Please sign in again.")
     user_id = payload.get("sub")
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token subject.")
